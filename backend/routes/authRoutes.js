@@ -1,0 +1,49 @@
+const express = require('express');
+const { body } = require('express-validator');
+const authController = require('../controllers/authController');
+const { requireAuth } = require('../middleware/authMiddleware');
+const { validateRequest } = require('../middleware/validateMiddleware');
+
+const router = express.Router();
+
+const registerValidation = [
+  body('name')
+    .trim()
+    .notEmpty()
+    .withMessage('Name is required.')
+    .isLength({ min: 2, max: 80 })
+    .withMessage('Name must be between 2 and 80 characters.'),
+  body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email is required.')
+    .isEmail()
+    .withMessage('Please enter a valid email address.'),
+  body('password')
+    .notEmpty()
+    .withMessage('Password is required.')
+    .isLength({ min: 6, max: 128 })
+    .withMessage('Password must be at least 6 characters.'),
+  body('confirmPassword')
+    .notEmpty()
+    .withMessage('Confirm password is required.')
+    .custom((value, { req }) => value === req.body.password)
+    .withMessage('Passwords do not match.'),
+];
+
+const loginValidation = [
+  body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email is required.')
+    .isEmail()
+    .withMessage('Please enter a valid email address.'),
+  body('password').notEmpty().withMessage('Password is required.'),
+];
+
+router.post('/register', registerValidation, validateRequest, authController.register);
+router.post('/login', loginValidation, validateRequest, authController.login);
+router.post('/logout', requireAuth, authController.logout);
+router.get('/me', requireAuth, authController.getMe);
+
+module.exports = router;
